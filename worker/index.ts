@@ -15,6 +15,8 @@ export interface Env {
   ADMIN_EMAIL?: string;
   ADMIN_PASSWORD_HASH?: string;
   ALLOWED_ORIGIN?: string;
+  /** Binding de archivos estáticos de Cloudflare (ver [assets] en wrangler.toml). */
+  ASSETS?: { fetch(req: Request): Promise<Response> };
   /** Solo desarrollo/tests: reemplaza la llamada HTTP a Apps Script (ver worker/gas-sim.ts). */
   UPSTREAM?: (action: string, payload: Record<string, unknown>) => Promise<unknown>;
 }
@@ -174,7 +176,10 @@ export default {
 
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
+    if (!url.pathname.startsWith('/api/')) {
+      // Todo lo que no es API es la web (SPA): se sirve desde los archivos estáticos.
+      return env.ASSETS ? env.ASSETS.fetch(req) : json({ error: 'not_found' }, 404);
+    }
     const method = req.method;
     const route = `${method} ${url.pathname}`;
     const mutating = method !== 'GET' && method !== 'HEAD';
