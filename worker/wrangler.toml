@@ -1,0 +1,12 @@
+name = "turnos-menendez-api"
+main = "index.ts"
+compatibility_date = "2024-11-01"
+
+# Secretos (no van acá): wrangler secret put APPS_SCRIPT_URL / APPS_SCRIPT_SHARED_SECRET / SESSION_SIGNING_KEY ...
+[vars]
+# ALLOWED_ORIGIN = "https://tu-dominio"   # solo si el frontend se sirve desde otro origen que /api
+
+# Recordatorios y reintentos de Calendar/correo. Cada 15 minutos: la ventana de recordatorio es de 1 hora (24–25 h antes del turno),
+# así que cada turno pasa por ella varias veces; Apps Script garantiza UN solo envío por turno. La hora de Cron es UTC.
+[triggers]
+crons = ["*/15 * * * *"]

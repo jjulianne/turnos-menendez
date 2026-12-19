@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Base 18 px: todo el sitio escala desde acá. */
+  html { font-size: 112.5%; @apply bg-paper text-ink font-sans antialiased; }
+  body { line-height: 1.6; }
+  h1, h2, h3 { @apply font-display font-semibold; line-height: 1.12; letter-spacing: -0.01em; }
+  input[type='checkbox'], input[type='radio'] { accent-color: #1B5A62; }
+  :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-petrol; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-[56px] items-center justify-center rounded-xl px-7 text-lg font-semibold transition-colors; }
+  .btn-primary { @apply btn bg-petrol text-white hover:bg-petrol-dark; }
+  .btn-quiet { @apply btn border-2 border-line bg-surface text-ink hover:bg-petrol-soft; }
+}
+
+/* Borde dentado inferior del papel térmico. */
+.paper-edge {
+  height: 12px;
+  background:
+    linear-gradient(-45deg, transparent 8px, #FFFEFA 0) 0 0 / 16px 16px repeat-x,
+    linear-gradient(45deg, transparent 8px, #FFFEFA 0) 0 0 / 16px 16px repeat-x;
+  filter: drop-shadow(0 3px 2px rgba(30, 43, 44, .12));
+}
+
+/* Imprimir o guardar el comprobante (Ctrl+P → "Guardar como PDF"): solo se ve el papel. */
+@media print {
+  body * { visibility: hidden !important; }
+  @page { margin: 14mm; }
+  .print-reset { transform: none !important; position: static !important; }
+  .receipt-print, .receipt-print * { visibility: visible !important; transform: none !important; }
+  .receipt-print { position: absolute; left: 0; top: 0; width: 100%; max-width: 380px; margin: 0; box-shadow: none !important; transform: none !important; }
+  .paper-edge { display: none; }
+  html, body { background: #fff !important; }
+}
