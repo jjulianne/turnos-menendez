@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useIsFetching, useIsMutating } from '@tanstack/react-query';
+import Spinner from '@/components/Spinner';
 import type { AppointmentStatus } from '@/domain/types';
 import { STATUS_LABEL } from '@/domain/status';
 
@@ -13,6 +15,43 @@ const STATUS_STYLE: Record<AppointmentStatus, string> = {
 export const StatusBadge = ({ status }: { status: AppointmentStatus }) => (
   <span className={`inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-sm font-semibold ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>
 );
+
+/** Se enciende con un pequeño retraso (no parpadea en pedidos instantáneos) y queda visible un mínimo, para que se llegue a ver. */
+function useHoldBusy(busy: boolean, delay = 150, minVisible = 700) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (busy && !shown) { const t = window.setTimeout(() => setShown(true), delay); return () => window.clearTimeout(t); }
+    if (!busy && shown) { const t = window.setTimeout(() => setShown(false), minVisible); return () => window.clearTimeout(t); }
+    return undefined;
+  }, [busy, shown, delay, minVisible]);
+  return shown;
+}
+
+/**
+ * Indicador global del panel: barra animada arriba de todo y un cartel «Guardando… / Cargando…».
+ * Se activa con cualquier guardado o consulta en curso, así ninguna pantalla se queda «muda» esperando.
+ */
+export function ActivityIndicator() {
+  const saving = useIsMutating() > 0;
+  const loading = useIsFetching({ predicate: (q) => q.queryKey[0] !== 'admin-session' }) > 0;
+  const shown = useHoldBusy(saving || loading);
+  const label = saving ? 'Guardando cambios…' : 'Cargando…';
+  // Si guarda, el cartel se queda con «Guardando» hasta terminar aunque después refresque datos.
+  return (
+    <>
+      <div aria-hidden className={`fixed inset-x-0 top-0 z-50 h-1.5 overflow-hidden bg-petrol-soft transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`}>
+        <div className="h-full w-2/5 animate-indeterminate rounded-full bg-petrol" />
+      </div>
+      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 px-4">
+        {shown && (
+          <p className="flex items-center gap-3 rounded-full bg-petrol-dark px-6 py-3 text-lg font-semibold text-white shadow-paper">
+            <Spinner className="h-5 w-5" />{label}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
 
 /** Avisos de resultado (éxito/error) visibles para lectores de pantalla. */
 type Toast = { kind: 'ok' | 'error'; text: string };
