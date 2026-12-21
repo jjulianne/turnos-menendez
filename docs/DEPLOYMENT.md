@@ -32,3 +32,14 @@ Siguen **apagadas** hasta definir `NOTIFICATIONS_MODE=live` en Apps Script. Paso
 - Reservar y cancelar un turno de prueba, y confirmar que aparece en la planilla.
 - Agregar una regla de Rate Limiting de Cloudflare sobre `/api/*` (el límite interno es por instancia).
 - Si `worker/.dev.vars` o `.env` se compartieron por algún medio: **rotar** `SHARED_SECRET` (y actualizarlo en el Worker).
+
+
+## Actualización v4 (licencias por período)
+
+La pestaña `Exceptions` suma la columna `endDate` (último día del período). Para aplicarla:
+
+1. Pegar el `Code.gs` nuevo en Apps Script y ejecutar `setup()` (agrega la columna sin tocar datos; las licencias viejas siguen valiendo como un solo día).
+2. **Implementar → Administrar implementaciones → lápiz → Nueva versión → Implementar.**
+3. Comprobar `/api/health/upstream`: debe responder `"schemaVersion":4`.
+
+Además del Worker, hay que volver a desplegar la web (cambios de panel, puerta, WhatsApp y «Cómo llegar»).

@@ -137,7 +137,7 @@ export default function DoorScene({ professionalName, specialty, state, onEntere
                   <div key={i} className="absolute rounded-[3px]" style={{ left: `${l}%`, top: `${t}%`, width: `${pw}%`, height: `${ph}%`, boxShadow: '0 0 0 3px rgba(18,63,69,.55), 0 0 0 4px rgba(255,255,255,.12), inset 3px 3px 5px rgba(0,0,0,.4), inset -2px -2px 4px rgba(255,255,255,.1)', background: 'linear-gradient(135deg, rgba(0,0,0,.1), rgba(255,255,255,.07))' }} />
                 ))}
                 {/* número */}
-                <div className="absolute left-1/2 top-[45.5%] -translate-x-1/2 rounded-[2px] px-[3%] py-[0.6%] font-display font-semibold text-[#3A2E12]" style={{ background: BRASS, fontSize: w * 0.022, boxShadow: '0 2px 3px rgba(0,0,0,.4)' }}>1</div>
+                <div className="absolute left-1/2 top-[45.5%] -translate-x-1/2 rounded-[2px] px-[3%] py-[0.6%] font-display font-semibold text-[#3A2E12]" style={{ background: BRASS, fontSize: w * 0.022, boxShadow: '0 2px 3px rgba(0,0,0,.4)' }}>14</div>
                 {/* picaporte: roseta y palanca */}
                 <div className="absolute right-[7%] top-[47%] h-[4.6%] w-[11%]">
                   <div className="absolute right-0 top-1/2 aspect-square h-[130%] -translate-y-1/2 rounded-full" style={{ background: BRASS, boxShadow: '0 3px 5px rgba(0,0,0,.5), inset 0 1px 1px rgba(255,255,255,.7)' }} />

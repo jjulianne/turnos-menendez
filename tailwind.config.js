@@ -12,6 +12,7 @@ export default {
         petrol: { DEFAULT: '#1B5A62', dark: '#123F45', soft: '#E1ECEA' },
         sage: { DEFAULT: '#7C9885', deep: '#3F5E4B', soft: '#E6EDE4' },
         alert: '#9C2F24',
+        ochre: { DEFAULT: '#7A5A14', soft: '#F4ECD4', line: '#DCC58A' }, // avisos y pendientes (cálido, sin salirse de la paleta)
       },
       fontFamily: {
         display: ['"Newsreader"', 'Georgia', 'serif'],

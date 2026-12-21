@@ -14,8 +14,11 @@ export default function AdminLogin() {
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['admin-session'] }); nav('/panel', { replace: true }); },
   });
   return (
-    <main className="mx-auto max-w-md px-5 py-16">
-      <h1 className="text-3xl">Ingreso al panel</h1>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-12">
+      <p className="font-display text-xl font-semibold text-petrol">Turnos Menéndez</p>
+      <div className="mt-6 rounded-card border border-line/70 bg-surface p-6 shadow-paper sm:p-8">
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sage-deep">Panel</p>
+      <h1 className="mt-1 text-4xl text-petrol-dark">Ingreso</h1>
       <p className="mt-2 text-muted">Acceso exclusivo para la licenciada.</p>
       <form className="mt-8 space-y-5" onSubmit={(e) => { e.preventDefault(); login.mutate(); }}>
         <Field label="Correo" htmlFor="email"><input id="email" type="email" className={inputCls} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
@@ -23,6 +26,7 @@ export default function AdminLogin() {
         {login.isError && <ErrorNote>{errorMessage(login.error, 'No pudimos iniciar sesión. Probá de nuevo.')}</ErrorNote>}
         <button className="btn-primary w-full" type="submit" disabled={login.isPending}>{login.isPending ? 'Ingresando…' : 'Ingresar'}</button>
       </form>
+      </div>
     </main>
   );
 }

@@ -54,6 +54,19 @@ describe('motor de horarios', () => {
     const s = sim.call('getAvailableSlots', { serviceId, from: '2026-12-16', to: '2026-12-16' }) as unknown as unknown[];
     expect(s).toHaveLength(0);
   });
+  it('una licencia con período cierra todos los días de corrido con una sola carga', () => {
+    const r = sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-16', endDate: '2026-12-22', type: 'closed', reason: 'Vacaciones' } }) as any;
+    expect(r.exception.endDate).toBe('2026-12-22');
+    const s = sim.call('getAvailableSlots', { serviceId, from: '2026-12-16', to: '2026-12-23' }) as unknown as { date: string }[];
+    expect(s.some((x) => x.date >= '2026-12-16' && x.date <= '2026-12-22')).toBe(false);
+    expect(s.some((x) => x.date === '2026-12-23')).toBe(true);
+  });
+  it('rechaza un período invertido o de más de un año, y un día suelto sigue funcionando', () => {
+    expect(sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-20', endDate: '2026-12-16', type: 'closed' } }).bizError).toBe('invalid_request');
+    expect(sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-16', endDate: '2028-01-01', type: 'closed' } }).bizError).toBe('invalid_request');
+    const one = sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-16', type: 'closed' } }) as any;
+    expect(one.exception.endDate).toBe('2026-12-16');
+  });
   it('horario especial reemplaza al semanal y un bloqueo parcial descuenta', () => {
     sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-16', type: 'special_hours', ranges: [{ start: '15:00', end: '17:00' }] } });
     sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-17', type: 'blocked', ranges: [{ start: '10:00', end: '11:00' }] } });

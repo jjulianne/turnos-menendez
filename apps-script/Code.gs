@@ -10,14 +10,15 @@
  *
  * Todas las escrituras corren dentro de LockService (script lock) y revalidan contra el estado actual.
  */
-var SCHEMA_VERSION = 3;
+var SCHEMA_VERSION = 4;
 
 var SHEETS = {
   Appointments: ['appointmentId','createdAt','updatedAt','date','startTime','endTime','patientName','phone','email','serviceId','serviceNameSnapshot','coverageId','coverageNameSnapshot','status','source','patientCancellationTokenHash','cancelledAt','cancelledBy','cancellationReason','adminNotes','idempotencyKey','archived',
     // v3 · notificaciones (ver docs/NOTIFICATIONS.md). Siempre al final.
     'notifyManaged','confirmationEmailStatus','confirmationEmailSentAt','confirmationAttempts','reminderStatus','reminderSentAt','reminderAttempts','reminderTokenHash','attendanceConfirmedAt','calendarEventId','calendarSyncStatus','calendarSyncAttempts','calendarFingerprint'],
   Availability: ['weekday','enabled','rangesJson','breaksJson'],
-  Exceptions: ['exceptionId','date','type','rangesJson','reason','publicReason'],
+  // v4: endDate = último día (inclusive) de un período; vacío = solo `date`. Siempre al final.
+  Exceptions: ['exceptionId','date','type','rangesJson','reason','publicReason','endDate'],
   Services: ['serviceId','name','publicDescription','durationMinutes','active','order'],
   Coverage: ['coverageId','name','active','order'],
   Settings: ['key','value','updatedBy','updatedAt'],
@@ -28,7 +29,7 @@ var SHEETS = {
 var TEXT_COLUMNS = {
   Appointments: ['appointmentId','createdAt','updatedAt','date','startTime','endTime','patientName','phone','email','serviceId','coverageId','patientCancellationTokenHash','cancelledAt','cancelledBy','cancellationReason','adminNotes','idempotencyKey','serviceNameSnapshot','coverageNameSnapshot','confirmationEmailStatus','confirmationEmailSentAt','reminderStatus','reminderSentAt','reminderTokenHash','attendanceConfirmedAt','calendarEventId','calendarSyncStatus','calendarFingerprint'],
   Availability: ['rangesJson','breaksJson'],
-  Exceptions: ['exceptionId','date','rangesJson','reason'],
+  Exceptions: ['exceptionId','date','rangesJson','reason','endDate'],
   Services: ['serviceId','name','publicDescription'],
   Coverage: ['coverageId','name'],
   Settings: ['key','updatedBy','updatedAt'],
@@ -363,7 +364,8 @@ function loadRules_() {
 
 function loadExceptions_() {
   return readAll_('Exceptions').map(function (r) {
-    return { exceptionId: String(r.exceptionId), date: normDate_(r.date), type: String(r.type), ranges: parseJson_(r.rangesJson, []), reason: String(r.reason || ''), publicReason: toBool_(r.publicReason) };
+    var d0 = normDate_(r.date), d1 = r.endDate ? normDate_(r.endDate) : d0;
+    return { exceptionId: String(r.exceptionId), date: d0, endDate: d1 < d0 ? d0 : d1, type: String(r.type), ranges: parseJson_(r.rangesJson, []), reason: String(r.reason || ''), publicReason: toBool_(r.publicReason) };
   });
 }
 
@@ -374,7 +376,7 @@ function loadContext_() {
 
 /** Ventanas atendibles y bloqueos de una fecha, en minutos. Aplica reglas semanales + excepciones. */
 function dayWindows_(ctx, date) {
-  var list = ctx.exceptions.filter(function (x) { return x.date === date; });
+  var list = ctx.exceptions.filter(function (x) { return x.date <= date && date <= x.endDate; });
   if (list.some(function (x) { return x.type === 'closed'; })) return { ranges: [], blocks: [] };
   var special = list.filter(function (x) { return x.type === 'special_hours'; });
   var rule = ctx.rules[weekday_(date)];
@@ -734,19 +736,24 @@ var ACTIONS = {
     var type = String(x.type || '');
     if (['closed', 'special_hours', 'blocked'].indexOf(type) === -1 || !validDate_(String(x.date || ''))) fail_('invalid_request');
     var ranges = type === 'closed' ? [] : checkRanges_(x.ranges || [], type === 'blocked'); // blocked sin rangos = todo el día
+    // Período: desde `date` hasta `endDate` (ambos inclusive). Sin endDate = un solo día.
+    var endDate = x.endDate ? String(x.endDate) : String(x.date);
+    if (!validDate_(endDate) || endDate < String(x.date)) fail_('invalid_request');
+    var span = (Date.UTC.apply(null, endDate.split('-').map(function (n, i) { return i === 1 ? Number(n) - 1 : Number(n); })) - Date.UTC.apply(null, String(x.date).split('-').map(function (n, i) { return i === 1 ? Number(n) - 1 : Number(n); }))) / 86400000;
+    if (span > 366) fail_('invalid_request');
     return withLock_(function () {
       var id = clean_(x.exceptionId, 60), rows = readAll_('Exceptions'), row = null;
       rows.forEach(function (r) { if (id && String(r.exceptionId) === id) row = r; });
       if (id && !row) fail_('not_found');
-      var obj = { exceptionId: id || Utilities.getUuid(), date: String(x.date), type: type, rangesJson: JSON.stringify(ranges), reason: clean_(x.reason, 200), publicReason: toBool_(x.publicReason) };
+      var obj = { exceptionId: id || Utilities.getUuid(), date: String(x.date), type: type, rangesJson: JSON.stringify(ranges), reason: clean_(x.reason, 200), publicReason: toBool_(x.publicReason), endDate: endDate };
       if (row) updateRow_('Exceptions', row._row, obj); else appendObj_('Exceptions', obj);
       var affected = loadAppointments_().filter(function (a) {
-        if (a.date !== obj.date || (a.status !== 'pending' && a.status !== 'confirmed')) return false;
+        if (a.date < obj.date || a.date > endDate || (a.status !== 'pending' && a.status !== 'confirmed')) return false;
         if (type === 'closed' || (type === 'blocked' && !ranges.length)) return true;
         return ranges.some(function (r) { return type === 'blocked' && toMin_(a.startTime) < toMin_(r.end) && toMin_(r.start) < toMin_(a.endTime); });
       }).length;
-      audit_('exception.saved', 'exception', obj.exceptionId, String(p.actor), { type: type, date: obj.date });
-      return { exception: { exceptionId: obj.exceptionId, date: obj.date, type: type, ranges: ranges, reason: obj.reason, publicReason: obj.publicReason }, affectedAppointments: affected };
+      audit_('exception.saved', 'exception', obj.exceptionId, String(p.actor), { type: type, date: obj.date, endDate: endDate });
+      return { exception: { exceptionId: obj.exceptionId, date: obj.date, endDate: endDate, type: type, ranges: ranges, reason: obj.reason, publicReason: obj.publicReason }, affectedAppointments: affected };
     });
   },
 

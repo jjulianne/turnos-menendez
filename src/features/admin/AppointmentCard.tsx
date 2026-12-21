@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Phone, Mail } from 'lucide-react';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { whatsappUrl } from '@/lib/contact';
 import type { Appointment } from '@/domain/types';
 import { canTransition } from '@/domain/status';
 import { formatLongDate, todayAR } from '@/domain/time';
@@ -23,16 +24,17 @@ export default function AppointmentCard({ a, showDate }: { a: Appointment; showD
   const active = a.status === 'pending' || a.status === 'confirmed';
 
   return (
-    <article className={`rounded-card border border-line bg-surface p-4 ${a.status === 'cancelled' ? 'opacity-70' : ''}`}>
+    <article className={`rounded-card border border-line/70 bg-surface p-4 shadow-paper sm:p-5 ${a.status === 'cancelled' ? 'opacity-70' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-lg font-medium">{showDate && <span className="text-muted">{formatLongDate(a.date)} · </span>}{a.startTime} h · {a.patientName}</p>
+          <p className="text-xl font-semibold">{showDate && <span className="font-normal text-muted">{formatLongDate(a.date)} · </span>}<span className="font-mono text-petrol-dark">{a.startTime}</span> · {a.patientName}</p>
           <p className="text-muted">{a.serviceNameSnapshot} · {a.coverageNameSnapshot}{a.source === 'admin' ? ' · cargado por la licenciada' : ''}</p>
         </div>
         <StatusBadge status={a.status} />
       </div>
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
         <a className="inline-flex items-center gap-1.5 text-petrol underline" href={`tel:${a.phone.replace(/[^+\d]/g, '')}`}><Phone className="h-4 w-4" aria-hidden />{a.phone}</a>
+        {whatsappUrl(a.phone) && <a className="inline-flex items-center gap-1.5 text-petrol underline" href={whatsappUrl(a.phone)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" aria-hidden />WhatsApp</a>}
         {a.email && <a className="inline-flex items-center gap-1.5 text-petrol underline" href={`mailto:${a.email}`}><Mail className="h-4 w-4" aria-hidden />{a.email}</a>}
       </p>
       {a.attendanceConfirmedAt && active && <p className="mt-2 text-sm font-medium text-sage-deep">El paciente confirmó su asistencia.</p>}

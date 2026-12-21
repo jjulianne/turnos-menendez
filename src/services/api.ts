@@ -66,7 +66,7 @@ export const adminApi = {
   logout: () => post<{ ok: true }>('/admin/logout', {}),
   session: () => request<{ authenticated: boolean; user?: string }>('/admin/session'),
   dashboard: () => rpc<Dashboard>('adminDashboard'),
-  appointments: (f: { from?: string; to?: string; status?: string; q?: string }) => rpc<{ appointments: Appointment[] }>('adminListAppointments', f),
+  appointments: (f: { from?: string; to?: string; status?: string; q?: string; includeArchived?: boolean }) => rpc<{ appointments: Appointment[] }>('adminListAppointments', f),
   createAppointment: (d: Record<string, unknown>) => rpc<{ appointment: Appointment }>('adminCreateAppointment', d),
   updateAppointment: (d: { appointmentId: string; status?: string; adminNotes?: string; cancellationReason?: string; archived?: boolean }) =>
     rpc<{ appointment: Appointment }>('adminUpdateAppointment', d),

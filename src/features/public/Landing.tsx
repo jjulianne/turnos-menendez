@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
-import { Mail, MapPin, Phone, Clock } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Clock } from 'lucide-react';
 import { publicApi } from '@/services/api';
 import { DUR, EASE } from '@/lib/motion';
 import DoorScene from '@/components/DoorScene';
+import { DirectionsLink } from '@/components/Directions';
+import { whatsappUrl } from '@/lib/contact';
 
 const STEPS = ['Elegís la cobertura, el día y el horario.', 'Dejás tu nombre y tu teléfono.', 'Recibís tu comprobante. La licenciada confirma el turno.'];
 
@@ -35,6 +37,7 @@ export default function Landing() {
   }
   const { settings, coverages, services } = data;
   const bookable = services.length > 0 && coverages.length > 0;
+  const wa = settings.contactPhone ? whatsappUrl(settings.contactPhone, 'Hola, quisiera consultar por un turno.') : undefined;
   const tel = settings.contactPhone ? `tel:${settings.contactPhone.replace(/[^+\d]/g, '')}` : undefined;
 
   const container: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.09, delayChildren: 0.05 } } };
@@ -43,9 +46,9 @@ export default function Landing() {
 
   return (
     <div>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <span className="font-display text-xl font-semibold text-petrol">Turnos Menéndez</span>
-        {tel && <a href={tel} className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-line bg-surface px-5 font-semibold hover:bg-petrol-soft"><Phone className="h-5 w-5" aria-hidden />{settings.contactPhone}</a>}
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+        <span className="whitespace-nowrap font-display text-base font-semibold text-petrol min-[420px]:text-lg sm:text-xl">Turnos Menéndez</span>
+        {settings.contactPhone && <a href={wa ?? tel} {...(wa ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-line bg-surface px-3 text-[15px] font-semibold hover:bg-petrol-soft sm:px-5 sm:text-lg"><MessageCircle className="h-4 w-4 sm:h-5 sm:w-5 text-sage-deep" aria-hidden /><span className="sr-only">{wa ? 'Escribir por WhatsApp al ' : 'Llamar al '}</span>{settings.contactPhone}</a>}
       </header>
 
       <main id="contenido">
@@ -64,7 +67,10 @@ export default function Landing() {
                 >Solicitar un turno</button>
               ) : <p className="max-w-md rounded-card bg-sage-soft p-5 text-xl">La reserva online estará disponible muy pronto.</p>}
             </motion.div>
-            <motion.p variants={item} className="mt-5 flex items-start gap-2 text-lg text-muted"><MapPin className="mt-1 h-5 w-5 shrink-0" aria-hidden />{settings.address}</motion.p>
+            <motion.div variants={item} className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-lg text-muted">
+              <span className="flex items-start gap-2"><MapPin className="mt-1 h-5 w-5 shrink-0" aria-hidden />{settings.address}</span>
+              <DirectionsLink address={settings.address} className="inline-flex min-h-[44px] items-center font-semibold text-petrol underline underline-offset-4 hover:text-petrol-dark" />
+            </motion.div>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: reduce ? 0 : 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.9, ease: EASE }}>
@@ -103,9 +109,12 @@ export default function Landing() {
           <motion.section aria-labelledby="donde" className="border-t border-line pt-12" {...reveal}>
             <h2 id="donde" className="text-4xl">Dónde encontrarnos</h2>
             <ul className="mt-8 space-y-5 text-xl">
-              <Info icon={MapPin}>{settings.address}</Info>
+              <Info icon={MapPin}><span className="block">{settings.address}</span><DirectionsLink address={settings.address} className="btn-primary mt-3" /></Info>
               {settings.logisticsNote && <Info icon={Clock}>{settings.logisticsNote}</Info>}
-              {settings.contactPhone && <Info icon={Phone}><a className="font-semibold underline underline-offset-4" href={tel}>{settings.contactPhone}</a></Info>}
+              {settings.contactPhone && <Info icon={MessageCircle}>
+                <a className="font-semibold underline underline-offset-4" href={wa ?? tel} {...(wa ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{settings.contactPhone}</a>
+                <span className="block text-base text-muted">{wa ? 'Tocá el número para escribir por WhatsApp. ' : ''}{tel && <>¿Preferís llamar? <a className="underline underline-offset-4" href={tel}>Llamar</a></>}</span>
+              </Info>}
               {settings.contactEmail && <Info icon={Mail}><a className="break-all font-semibold underline underline-offset-4" href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></Info>}
             </ul>
           </motion.section>

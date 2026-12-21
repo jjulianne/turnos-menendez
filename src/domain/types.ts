@@ -58,7 +58,10 @@ export interface WeeklyRule { weekday: number; enabled: boolean; ranges: TimeRan
 export type ExceptionType = 'closed' | 'special_hours' | 'blocked';
 export interface DateException {
   exceptionId: UUID;
+  /** Primer día del período. */
   date: ISODate;
+  /** Último día (inclusive). Igual a `date` si es un solo día. */
+  endDate: ISODate;
   type: ExceptionType;
   ranges: TimeRange[];
   reason?: string;
