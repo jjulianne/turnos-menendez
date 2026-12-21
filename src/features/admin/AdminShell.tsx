@@ -2,7 +2,7 @@ import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Clock, ExternalLink, Home, ListChecks, LogOut, Settings } from 'lucide-react';
 import { ApiError, adminApi } from '@/services/api';
-import { ToastProvider } from './common';
+import { ActivityIndicator, ToastProvider } from './common';
 import Dashboard from './Dashboard';
 import Agenda from './Agenda';
 import Availability from './Availability';
@@ -31,6 +31,7 @@ export default function AdminShell() {
 
   return (
     <ToastProvider>
+      <ActivityIndicator />
       <div className="min-h-screen lg:flex">
         <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between gap-3 px-4 py-3 lg:block lg:px-6 lg:py-8">

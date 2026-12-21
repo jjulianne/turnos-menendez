@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import Spinner from './Spinner';
 import { WEEKDAY_NAMES, WEEKDAY_SHORT, daysInMonth, formatLongDate, monthName, weekdayOf } from '@/domain/time';
 
 interface Props {
@@ -39,7 +40,8 @@ export default function Calendar({ year, month, onMonthChange, canPrev, canNext,
           <div key={i} className={`rounded-lg py-2 text-base font-semibold ${isOpenDay((i + 1) % 7) ? 'bg-sage text-white' : 'text-muted/60'}`}>{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="relative">
+      <div className={`grid grid-cols-7 gap-1 transition-opacity duration-200 ${loading ? 'pointer-events-none opacity-30' : ''}`} aria-hidden={loading || undefined}>
         {Array.from({ length: offset }, (_, i) => <div key={`b${i}`} />)}
         {Array.from({ length: total }, (_, i) => {
           const iso = `${year}-${String(month).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
@@ -56,13 +58,20 @@ export default function Calendar({ year, month, onMonthChange, canPrev, canNext,
           );
         })}
       </div>
+      {loading && (
+        <div className="absolute inset-0 flex items-center justify-center" role="status">
+          <p className="flex items-center gap-3 rounded-2xl border-2 border-petrol/20 bg-surface px-5 py-3 text-lg font-semibold text-petrol-dark shadow-paper">
+            <Spinner className="h-6 w-6 text-petrol" />Verificando días disponibles…
+          </p>
+        </div>
+      )}
+      </div>
       {openNames.length > 0 && (
         <div className="mt-4 space-y-2 border-t border-line pt-4 text-base">
           <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-sage align-middle" aria-hidden />Los días en verde son los que atendemos: <strong>{openNames.join(', ')}</strong>.</p>
           <p><span className="mr-2 inline-block h-3 w-3 rounded-sm border-2 border-petrol/30 bg-petrol-soft align-middle" aria-hidden />Los números marcados tienen turnos libres. Tocá uno para elegirlo.</p>
         </div>
       )}
-      {loading && <p className="mt-3 text-base text-muted" role="status">Buscando horarios…</p>}
     </div>
   );
 }

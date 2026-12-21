@@ -20,6 +20,8 @@ export default {
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       borderRadius: { card: '20px' },
+      keyframes: { indeterminate: { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'translateX(350%)' } } },
+      animation: { indeterminate: 'indeterminate 1.2s ease-in-out infinite' },
       boxShadow: { paper: '0 1px 1px rgba(30,43,44,.06), 0 8px 18px -6px rgba(30,43,44,.18)' },
     },
   },
