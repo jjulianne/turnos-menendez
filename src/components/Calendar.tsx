@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { WEEKDAY_SHORT, daysInMonth, formatLongDate, monthName, weekdayOf } from '@/domain/time';
+import { WEEKDAY_NAMES, WEEKDAY_SHORT, daysInMonth, formatLongDate, monthName, weekdayOf } from '@/domain/time';
 
 interface Props {
   year: number;
@@ -9,13 +9,17 @@ interface Props {
   canNext: boolean;
   /** Fechas ISO con horarios disponibles. */
   available: Set<string>;
+  /** Días de la semana de atención (0 = domingo … 6 = sábado). Se resaltan para que se entienda de un vistazo. */
+  openWeekdays?: number[];
   selected?: string;
   onSelect: (iso: string) => void;
   loading?: boolean;
 }
 
 /** Calendario mensual accesible (semana lunes–domingo). Solo los días con turnos libres son seleccionables. */
-export default function Calendar({ year, month, onMonthChange, canPrev, canNext, available, selected, onSelect, loading }: Props) {
+export default function Calendar({ year, month, onMonthChange, canPrev, canNext, available, selected, onSelect, loading, openWeekdays = [] }: Props) {
+  const isOpenDay = (wd: number) => openWeekdays.includes(wd);
+  const openNames = [1, 2, 3, 4, 5, 6, 0].filter(isOpenDay).map((d) => WEEKDAY_NAMES[d]);
   const total = daysInMonth(year, month);
   const first = `${year}-${String(month).padStart(2, '0')}-01`;
   const offset = (weekdayOf(first) + 6) % 7; // lunes = 0
@@ -27,11 +31,13 @@ export default function Calendar({ year, month, onMonthChange, canPrev, canNext,
     <div className="rounded-card border-2 border-line bg-surface p-4 sm:p-6" aria-busy={loading}>
       <div className="mb-3 flex items-center justify-between">
         <button type="button" className="btn-quiet !min-h-[56px] !px-4 disabled:opacity-40" onClick={() => go(-1)} disabled={!canPrev} aria-label="Mes anterior"><ChevronLeft className="h-6 w-6" aria-hidden /></button>
-        <h3 className="text-2xl capitalize" aria-live="polite">{monthName(month)} {year}</h3>
+        <h3 className="whitespace-nowrap text-xl capitalize sm:text-2xl" aria-live="polite">{monthName(month)} {year}</h3>
         <button type="button" className="btn-quiet !min-h-[56px] !px-4 disabled:opacity-40" onClick={() => go(1)} disabled={!canNext} aria-label="Mes siguiente"><ChevronRight className="h-6 w-6" aria-hidden /></button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-muted" aria-hidden>
-        {WEEKDAY_SHORT.map((d, i) => <div key={i} className="py-2 text-base font-semibold">{d}</div>)}
+        {WEEKDAY_SHORT.map((d, i) => (
+          <div key={i} className={`rounded-lg py-2 text-base font-semibold ${isOpenDay((i + 1) % 7) ? 'bg-sage text-white' : 'text-muted/60'}`}>{d}</div>
+        ))}
       </div>
       <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: offset }, (_, i) => <div key={`b${i}`} />)}
@@ -39,16 +45,23 @@ export default function Calendar({ year, month, onMonthChange, canPrev, canNext,
           const iso = `${year}-${String(month).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
           const ok = available.has(iso);
           const sel = selected === iso;
+          const openDay = isOpenDay(weekdayOf(iso));
           return (
             <button
               key={iso} type="button" disabled={!ok} aria-pressed={sel}
               aria-label={`${formatLongDate(iso)}${ok ? '' : ', sin turnos disponibles'}`}
               onClick={() => onSelect(iso)}
-              className={`min-h-[52px] rounded-xl text-xl transition-colors ${sel ? 'bg-petrol font-bold text-white' : ok ? 'border-2 border-petrol/30 bg-petrol-soft font-bold text-petrol-dark hover:bg-sage-soft' : 'text-muted/45'}`}
+              className={`min-h-[52px] rounded-xl text-xl transition-colors ${sel ? 'bg-petrol font-bold text-white' : ok ? 'border-2 border-petrol/30 bg-petrol-soft font-bold text-petrol-dark hover:bg-sage-soft' : openDay ? 'bg-sage-soft/70 text-muted/70' : 'text-muted/40'}`}
             >{i + 1}</button>
           );
         })}
       </div>
+      {openNames.length > 0 && (
+        <div className="mt-4 space-y-2 border-t border-line pt-4 text-base">
+          <p><span className="mr-2 inline-block h-3 w-3 rounded-sm bg-sage align-middle" aria-hidden />Los días en verde son los que atendemos: <strong>{openNames.join(', ')}</strong>.</p>
+          <p><span className="mr-2 inline-block h-3 w-3 rounded-sm border-2 border-petrol/30 bg-petrol-soft align-middle" aria-hidden />Los números marcados tienen turnos libres. Tocá uno para elegirlo.</p>
+        </div>
+      )}
       {loading && <p className="mt-3 text-base text-muted" role="status">Buscando horarios…</p>}
     </div>
   );

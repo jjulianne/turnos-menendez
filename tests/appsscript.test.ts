@@ -67,6 +67,14 @@ describe('motor de horarios', () => {
     const one = sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-16', type: 'closed' } }) as any;
     expect(one.exception.endDate).toBe('2026-12-16');
   });
+  it('la config pública informa los días de atención para resaltarlos en el calendario', () => {
+    const cfg = sim.call('getPublicConfig', {}) as any;
+    expect(cfg.openWeekdays).toEqual([1, 2, 3, 4, 5]);
+    const { rules } = sim.call('adminGetAvailability', { actor: 't' }) as unknown as { rules: any[] };
+    rules[3].enabled = false;
+    sim.call('adminSaveAvailability', { actor: 't', rules });
+    expect((sim.call('getPublicConfig', {}) as any).openWeekdays).toEqual([1, 2, 4, 5]);
+  });
   it('horario especial reemplaza al semanal y un bloqueo parcial descuenta', () => {
     sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-16', type: 'special_hours', ranges: [{ start: '15:00', end: '17:00' }] } });
     sim.call('adminSaveException', { actor: 't', exception: { date: '2026-12-17', type: 'blocked', ranges: [{ start: '10:00', end: '11:00' }] } });

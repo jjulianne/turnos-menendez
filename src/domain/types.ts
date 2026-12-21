@@ -96,6 +96,8 @@ export interface PublicConfig {
     'confirmationText' | 'cancellationText' | 'contactPhone' | 'contactEmail'>;
   services: Service[];   // solo activos
   coverages: Coverage[]; // solo activas
+  /** Días de atención según el horario semanal (0 = domingo … 6 = sábado). */
+  openWeekdays?: number[];
 }
 
 /** Slot público: jamás incluye datos de pacientes. */

@@ -510,7 +510,13 @@ var ACTIONS = {
     return {
       settings: pub,
       services: listServices_().filter(function (x) { return x.active; }),
-      coverages: listCoverages_().filter(function (x) { return x.active; })
+      coverages: listCoverages_().filter(function (x) { return x.active; }),
+      // Días de la semana (0 = domingo … 6 = sábado) en que se atiende: la web los resalta en el calendario.
+      openWeekdays: (function () {
+        var rules = loadRules_(), out = [];
+        for (var d = 0; d < 7; d++) if (rules[d] && rules[d].enabled && rules[d].ranges.length) out.push(d);
+        return out;
+      })()
     };
   },
 

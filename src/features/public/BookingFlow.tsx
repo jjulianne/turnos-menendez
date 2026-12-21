@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { WhereCard } from '@/components/Directions';
+import { whatsappUrl } from '@/lib/contact';
 import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -106,7 +108,7 @@ function Flow({ config }: { config: PublicConfig }) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
       {/* Sector izquierdo: formulario */}
       <div className={`min-w-0 lg:pt-4 ${result ? '' : 'pb-28 lg:pb-0'}`}>
-        {result ? <><Done result={result} settings={settings} /><div className="mt-10 lg:hidden"><Printer {...printerProps} /></div></> : (
+        {result ? <><Done result={result} settings={settings} email={form.email.trim() || undefined} /><div className="mt-10 lg:hidden"><Printer {...printerProps} /></div></> : (
           <>
             <nav aria-label="Progreso" className="mb-8">
               <p className="text-xl font-semibold text-petrol">Paso {idx + 1} de {steps.length}<span className="font-normal text-muted"> · {LABEL[step]}</span></p>
@@ -120,7 +122,7 @@ function Flow({ config }: { config: PublicConfig }) {
                 <div className="mt-7">
                   {step === 'service' && <Choice items={services.map((s) => ({ id: s.serviceId, title: s.name, text: s.publicDescription }))} value={service?.serviceId} onChange={(id) => setService(services.find((s) => s.serviceId === id))} legend="Prestación" />}
                   {step === 'coverage' && <Choice items={coverages.map((c) => ({ id: c.coverageId, title: c.name }))} value={coverage?.coverageId} onChange={(id) => setCoverage(coverages.find((c) => c.coverageId === id))} legend="Cobertura" />}
-                  {step === 'slot' && service && <SlotPicker service={service} horizonDays={settings.horizonDays} value={slot} onChange={setSlot} notice={book.error instanceof ApiError && book.error.code === 'slot_unavailable' ? errorMessage(book.error) : undefined} />}
+                  {step === 'slot' && service && <SlotPicker service={service} horizonDays={settings.horizonDays} openWeekdays={config.openWeekdays} value={slot} onChange={setSlot} notice={book.error instanceof ApiError && book.error.code === 'slot_unavailable' ? errorMessage(book.error) : undefined} />}
                   {step === 'data' && <DataForm form={form} setForm={(f) => { setForm(f); setDataPrinted(false); }} collectEmail={settings.collectEmail} onSubmit={() => { setDataPrinted(true); next(); }} onBack={back} />}
                   {step === 'summary' && service && coverage && slot && (
                     <div className="space-y-6">
@@ -175,7 +177,7 @@ function Choice({ items, value, onChange, legend }: { items: { id: string; title
   );
 }
 
-function SlotPicker({ service, horizonDays, value, onChange, notice }: { service: Service; horizonDays: number; value?: Slot; onChange: (s?: Slot) => void; notice?: string }) {
+function SlotPicker({ service, horizonDays, openWeekdays, value, onChange, notice }: { service: Service; horizonDays: number; openWeekdays?: number[]; value?: Slot; onChange: (s?: Slot) => void; notice?: string }) {
   const today = todayAR();
   const last = addDaysISO(today, horizonDays);
   const [ty, tm] = today.split('-').map(Number) as [number, number];
@@ -197,7 +199,7 @@ function SlotPicker({ service, horizonDays, value, onChange, notice }: { service
     <div className="space-y-5">
       {notice && <ErrorNote>{notice}</ErrorNote>}
       <Calendar
-        year={view.year} month={view.month} loading={q.isFetching} available={available} selected={day}
+        openWeekdays={openWeekdays} year={view.year} month={view.month} loading={q.isFetching} available={available} selected={day}
         onMonthChange={(year, month) => { setView({ year, month }); }}
         canPrev={view.year * 12 + view.month > ty * 12 + tm} canNext={view.year * 12 + view.month < ly * 12 + lm}
         onSelect={(d) => { setDay(d); onChange(undefined); }}
@@ -242,7 +244,8 @@ function DataForm({ form, setForm, collectEmail, onSubmit, onBack }: { form: For
       </Field>
       {collectEmail && (
         <Field label="Correo electrónico (opcional)" htmlFor="email" error={err('email')}>
-          <input id="email" className={inputCls} type="email" autoComplete="email" value={form.email} onChange={set('email')} maxLength={120} aria-invalid={!!err('email')} aria-describedby={err('email') ? 'email-err' : undefined} />
+          <input id="email" className={inputCls} type="email" autoComplete="email" value={form.email} onChange={set('email')} maxLength={120} aria-invalid={!!err('email')} aria-describedby={err('email') ? 'email-err' : 'email-hint'} />
+          {!err('email') && <p id="email-hint" className="mt-2 text-base text-muted">Te enviamos ahí tu turno. Si no lo ves, revisá <strong>Spam</strong> o <strong>Correo no deseado</strong>.</p>}
         </Field>
       )}
       {/* Honeypot: invisible para personas y lectores de pantalla. */}
@@ -258,7 +261,7 @@ function DataForm({ form, setForm, collectEmail, onSubmit, onBack }: { form: For
   );
 }
 
-function Done({ result, settings }: { result: BookingResult; settings: PublicConfig['settings'] }) {
+function Done({ result, settings, email }: { result: BookingResult; settings: PublicConfig['settings']; email?: string }) {
   const a = result.appointment;
   const [copied, setCopied] = useState(false);
   const link = result.cancelToken ? `${window.location.origin}/turno/cancelar?t=${result.cancelToken}` : '';
@@ -287,8 +290,18 @@ function Done({ result, settings }: { result: BookingResult; settings: PublicCon
           <button type="button" className="btn-quiet mt-3" onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}><Copy className="mr-2 h-4 w-4" aria-hidden />{copied ? 'Copiado' : 'Copiar enlace'}</button>
         </div>
       )}
+      {email && (
+        <p className="rounded-card border-2 border-ochre-line bg-ochre-soft p-5 text-lg">
+          Te enviamos un correo a <strong className="break-all">{email}</strong>. <strong>Revisá también Spam o Correo no deseado</strong>: si está ahí, marcalo como «No es spam» para recibir el recordatorio.
+        </p>
+      )}
+      <WhereCard address={settings.address} />
       {result.replayed && <p className="text-base text-muted">Este turno ya estaba registrado; no se creó uno nuevo.</p>}
-      {(settings.contactPhone || settings.contactEmail) && <p className="text-muted">Contacto: {[settings.contactPhone, settings.contactEmail].filter(Boolean).join(' · ')}</p>}
+      {(settings.contactPhone || settings.contactEmail) && (
+        <p className="text-muted">Contacto: {settings.contactPhone && (whatsappUrl(settings.contactPhone)
+          ? <a className="font-semibold text-petrol underline underline-offset-4" href={whatsappUrl(settings.contactPhone)} target="_blank" rel="noopener noreferrer">{settings.contactPhone} (WhatsApp)</a>
+          : settings.contactPhone)}{settings.contactPhone && settings.contactEmail ? ' · ' : ''}{settings.contactEmail}</p>
+      )}
     </motion.div>
   );
 }
