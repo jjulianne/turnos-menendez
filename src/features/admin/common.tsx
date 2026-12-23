@@ -42,7 +42,7 @@ export function ActivityIndicator() {
       <div aria-hidden className={`fixed inset-x-0 top-0 z-50 h-1.5 overflow-hidden bg-petrol-soft transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`}>
         <div className="h-full w-2/5 animate-indeterminate rounded-full bg-petrol" />
       </div>
-      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 px-4">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 px-4 lg:bottom-5">
         {shown && (
           <p className="flex items-center gap-3 rounded-full bg-petrol-dark px-6 py-3 text-lg font-semibold text-white shadow-paper">
             <Spinner className="h-5 w-5" />{label}
@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+      <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-4">
         {toast && <p className={`pointer-events-auto rounded-lg px-4 py-3 text-white shadow-lg ${toast.kind === 'ok' ? 'bg-petrol-dark' : 'bg-alert'}`}>{toast.text}</p>}
       </div>
     </ToastCtx.Provider>

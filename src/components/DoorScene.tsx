@@ -7,7 +7,6 @@ const BRASS = 'linear-gradient(135deg, #F3E3B3 0%, #C9A961 45%, #8E7336 55%, #E6
 
 interface Props {
   professionalName: string;
-  specialty: string;
   state: 'closed' | 'ajar' | 'open';
   /** Se llama cuando el "ingreso" terminó y hay que navegar. */
   onEntered: () => void;
@@ -41,7 +40,7 @@ function Interior() {
  * hoja con paneles en relieve y herrajes, luz que se derrama al abrir y paralaje con el puntero.
  * Al abrir, la cámara avanza hacia el vano (zoom) y se navega cuando la luz del interior llena la pantalla.
  */
-export default function DoorScene({ professionalName, specialty, state, onEntered, onActivate }: Props) {
+export default function DoorScene({ professionalName, state, onEntered, onActivate }: Props) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(520);
@@ -72,9 +71,10 @@ export default function DoorScene({ professionalName, specialty, state, onEntere
     <>
       <div
         ref={ref} aria-hidden onClick={onActivate} onPointerMove={onMove} onPointerLeave={() => { mx.set(0); my.set(0); }}
-        className="relative mx-auto aspect-[4/5] w-full max-w-[560px] select-none overflow-hidden rounded-[28px]"
+        className="relative mx-auto aspect-[3/4] w-full max-w-[560px] select-none overflow-hidden rounded-[20px] sm:aspect-[4/5] sm:rounded-[28px]"
         style={{ boxShadow: '0 50px 70px -40px rgba(18,63,69,.55), 0 18px 30px -18px rgba(30,43,44,.35), 0 0 0 1px rgba(30,43,44,.08)', containerType: 'inline-size' }}
       >
+        <div className="absolute inset-0 origin-[50%_52%] scale-[1.16] sm:scale-100">
         <motion.div className="absolute inset-0" style={{ transformOrigin: '50% 49.5%' }} animate={{ scale: open && !reduce ? 3.4 : 1 }} transition={dolly}>
           {/* ───── Entorno: pared, friso, zócalo y piso (una sola capa para que nada se separe) ───── */}
           <motion.div className="absolute -inset-[4%]" style={{ x: envX, y: envY }}>
@@ -99,9 +99,8 @@ export default function DoorScene({ professionalName, specialty, state, onEntere
               <div className="absolute left-[18%] top-[22%] h-[64%] w-[64%] rounded-b-[40%] rounded-t-md" style={{ background: 'linear-gradient(180deg, #FFF3CF, #FFD98F)', boxShadow: '0 0 18px 6px rgba(255,214,140,.7), inset 0 -6px 8px rgba(214,160,70,.5)' }} />
             </div>
             {/* placa en la pared */}
-            <div className="absolute left-[75%] top-[38%] w-[17%] rounded-[3px] px-[1.2%] py-[1.6%] text-center" style={{ background: BRASS, boxShadow: '0 3px 5px rgba(30,43,44,.4), inset 0 0 0 1px rgba(255,255,255,.35)', fontSize: w * 0.019, lineHeight: 1.2 }}>
+            <div className="absolute left-[74%] top-[38%] hidden w-[19%] rounded-[3px] px-[1.4%] py-[2%] text-center sm:block" style={{ background: BRASS, boxShadow: '0 3px 5px rgba(30,43,44,.4), inset 0 0 0 1px rgba(255,255,255,.35)', fontSize: w * 0.021, lineHeight: 1.2 }}>
               <p className="font-display font-semibold text-[#3A2E12]">{professionalName}</p>
-              <p className="mt-[3%] uppercase tracking-[0.1em] text-[#3A2E12]/80" style={{ fontSize: '0.8em' }}>{specialty}</p>
             </div>
           </motion.div>
 
@@ -159,6 +158,7 @@ export default function DoorScene({ professionalName, specialty, state, onEntere
             <div className="h-full w-full" style={{ clipPath: 'polygon(6% 0, 94% 0, 100% 100%, 0 100%)', background: 'repeating-linear-gradient(90deg, #123F45 0 3px, #1B5A62 3px 6px)', boxShadow: '0 4px 6px rgba(0,0,0,.4)' }} />
           </motion.div>
         </motion.div>
+        </div>
 
         {/* viñeta y grano: unifican la escena y le dan atmósfera */}
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 100% at 50% 42%, transparent 55%, rgba(30,43,44,.34) 100%)' }} />

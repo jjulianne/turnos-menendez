@@ -96,7 +96,7 @@ describe('flujo público a través del Worker', () => {
     const svc = cfg.services[0].serviceId, cov = cfg.coverages[0].coverageId;
     const slots = (await (await call('GET', `/api/public/slots?serviceId=${svc}&from=2026-12-16&to=2026-12-16`)).json()) as any[];
     expect(slots.length).toBeGreaterThan(0);
-    const body = { serviceId: svc, coverageId: cov, date: '2026-12-16', startTime: slots[0].startTime, patientName: 'Ana Pérez', phone: '11 5555 1234', idempotencyKey: 'abcdefabcdefabcdef12' };
+    const body = { serviceId: svc, coverageId: cov, date: '2026-12-16', startTime: slots[0].startTime, patientName: 'Ana Pérez', patientDni: '30.111.222', phone: '11 5555 1234', idempotencyKey: 'abcdefabcdefabcdef12' };
     const ok = await call('POST', '/api/public/appointments', body);
     expect(ok.status).toBe(200);
     const created = (await ok.json()) as any;
@@ -113,7 +113,7 @@ describe('flujo público a través del Worker', () => {
   });
   it('valida entradas, ignora campos extra y atrapa bots con el honeypot', async () => {
     const cfg = (await (await call('GET', '/api/public/config')).json()) as any;
-    const base = { serviceId: cfg.services[0].serviceId, coverageId: cfg.coverages[0].coverageId, date: '2026-12-16', startTime: '10:00', patientName: 'Bot Bot', phone: '1155551234', idempotencyKey: 'abcdefabcdefabcdef12' };
+    const base = { serviceId: cfg.services[0].serviceId, coverageId: cfg.coverages[0].coverageId, date: '2026-12-16', startTime: '10:00', patientName: 'Bot Bot', patientDni: '30111222', phone: '1155551234', idempotencyKey: 'abcdefabcdefabcdef12' };
     expect((await call('POST', '/api/public/appointments', { ...base, status: 'confirmed' })).status).toBe(400); // .strict(): no se puede forzar estado
     expect((await call('POST', '/api/public/appointments', { ...base, date: 'mañana' })).status).toBe(400);
     expect((await call('POST', '/api/public/appointments', { ...base, website: 'http://spam' })).status).toBe(200);

@@ -78,7 +78,7 @@ function Form({ initial }: { initial: S }) {
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <Card><h2 className="mb-3 text-xl">Datos del consultorio</h2><div className="grid gap-4 sm:grid-cols-2">
-        {text('professionalName', 'Nombre profesional')}{text('specialty', 'Especialidad')}
+        {text('professionalName', 'Nombre profesional')}
         <div className="sm:col-span-2">{text('address', 'Dirección')}</div>
         <div className="sm:col-span-2">{text('logisticsNote', 'Indicaciones para llegar o prepararse (opcional)', { hint: 'Se muestra en la web y al confirmar la solicitud.', area: true })}</div>
         {text('contactPhone', 'Teléfono de contacto (opcional)')}{text('contactEmail', 'Correo de contacto (opcional)')}

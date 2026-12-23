@@ -74,7 +74,7 @@ npm run build                        # build de producción
  
 ## Diagnóstico
  
-Abrí http://localhost:8787/api/health/upstream. Si todo está bien, responde `{"ok":true,"schemaVersion":3}`.
+Abrí http://localhost:8787/api/health/upstream. Si todo está bien, responde `{"ok":true,"schemaVersion":5}`.
  
 | Síntoma | Causa probable |
 |---|---|
@@ -99,7 +99,7 @@ Abrí http://localhost:8787/api/health/upstream. Si todo está bien, responde `{
 - [x] **Etapa 2** — Motor de slots, `createAppointment` con lock e idempotencia, sesión del panel (cookie HttpOnly)
 - [x] **Etapa 3** — Flujo público completo y cancelación por token
 - [x] **Etapa 4** — Panel: inicio, agenda, disponibilidad, prestaciones/coberturas, ajustes
-- [x] **Etapa 5** — Tests (104), build, documentación de despliegue y checklist. Pendiente solo lo que requiere tu cuenta: ver `docs/DEPLOYMENT.md`.
+- [x] **Etapa 5** — Tests (150), build, documentación de despliegue y checklist. Pendiente solo lo que requiere tu cuenta: ver `docs/DEPLOYMENT.md`.
 
 ## Acceso al panel
 

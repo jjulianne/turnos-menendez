@@ -12,7 +12,7 @@ let coverageId: string;
 
 const book = (over: Record<string, unknown> = {}) =>
   sim.call('createAppointment', {
-    serviceId, coverageId, date: '2026-12-16', startTime: '10:00', patientName: 'Ana Pérez', phone: '+54 11 5555-1234',
+    serviceId, coverageId, date: '2026-12-16', startTime: '10:00', patientName: 'Ana Pérez', patientDni: '30.111.222', phone: '+54 11 5555-1234',
     email: 'ana@example.com', idempotencyKey: crypto.randomUUID(), ...over,
   });
 const admin = (action: string, payload: Record<string, unknown> = {}) => sim.call(action, { actor: 'doc', ...payload });
@@ -175,7 +175,7 @@ describe('reserva: correo de confirmación y evento', () => {
   });
 
   it('un turno cargado por la licenciada crea evento y no manda correo inicial', () => {
-    const r = admin('adminCreateAppointment', { serviceId, coverageId, date: '2026-12-16', startTime: '11:00', patientName: 'Beto Gómez', phone: '1155550000', email: 'beto@example.com' });
+    const r = admin('adminCreateAppointment', { serviceId, coverageId, date: '2026-12-16', startTime: '11:00', patientName: 'Beto Gómez', patientDni: '28333444', phone: '1155550000', email: 'beto@example.com' });
     expect(r.appointment.status).toBe('confirmed');
     expect(sim.mails).toHaveLength(0);
     expect(sim.events().map((e) => e.title)).toEqual(['Turno - Beto Gómez']);

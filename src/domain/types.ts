@@ -34,6 +34,8 @@ export interface Appointment {
   archived: boolean;
   /** El paciente confirmó su asistencia desde el recordatorio (no es lo mismo que `status: confirmed`, que lo decide la licenciada). */
   attendanceConfirmedAt?: string;
+  /** Solo lo ve el panel; nunca se expone en la web pública. Vacío en turnos anteriores a que se pidiera. */
+  patientDni?: string;
 }
 
 export interface Service {
@@ -121,6 +123,26 @@ export interface CancellationInfo {
   canCancel?: boolean;
   reason?: string;
   limitHours?: number;
+}
+
+/** Paciente = turnos agrupados por DNI. «Vino» = turno en estado Atendido. */
+export interface Patient {
+  dni: string;
+  name: string;
+  phone: string;
+  email: string;
+  coverage: string;
+  total: number;
+  attended: number;
+  noShow: number;
+  cancelled: number;
+  upcoming: number;
+  firstAttended: string;
+  lastAttended: string;
+  nextDate: string;
+  nextTime: string;
+  lastDate: string;
+  history: { date: string; startTime: string; status: AppointmentStatus; service: string; coverage: string }[];
 }
 
 export interface ConfirmationInfo {

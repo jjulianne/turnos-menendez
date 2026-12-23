@@ -1,5 +1,5 @@
 import type {
-  Appointment, BookingResult, CancellationInfo, ClinicSettings, ConfirmationInfo, Coverage, DateException, Dashboard, NotificationsStatus, PublicConfig, Service, Slot, WeeklyRule,
+  Appointment, BookingResult, Patient, CancellationInfo, ClinicSettings, ConfirmationInfo, Coverage, DateException, Dashboard, NotificationsStatus, PublicConfig, Service, Slot, WeeklyRule,
 } from '@/domain/types';
 
 /** El navegador solo habla con el Worker/BFF (`/api/*`). Nunca con Apps Script ni con secretos. */
@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   too_many_bookings: 'Ya tenés dos turnos vigentes con este teléfono. Para otro, comunicate con el consultorio.',
   invalid_name: 'Revisá el nombre y apellido.',
   invalid_phone: 'Revisá el teléfono: usá solo números, espacios, + y guiones.',
+  invalid_dni: 'Revisá el DNI: tienen que ser 7 u 8 números.',
   invalid_email: 'Revisá el correo electrónico.',
   rate_limited: 'Hiciste muchos intentos seguidos. Esperá unos minutos y volvé a probar.',
   invalid_credentials: 'Correo o clave incorrectos.',
@@ -68,7 +69,7 @@ export const adminApi = {
   dashboard: () => rpc<Dashboard>('adminDashboard'),
   appointments: (f: { from?: string; to?: string; status?: string; q?: string; includeArchived?: boolean }) => rpc<{ appointments: Appointment[] }>('adminListAppointments', f),
   createAppointment: (d: Record<string, unknown>) => rpc<{ appointment: Appointment }>('adminCreateAppointment', d),
-  updateAppointment: (d: { appointmentId: string; status?: string; adminNotes?: string; cancellationReason?: string; archived?: boolean }) =>
+  updateAppointment: (d: { appointmentId: string; status?: string; adminNotes?: string; cancellationReason?: string; archived?: boolean; patientDni?: string }) =>
     rpc<{ appointment: Appointment }>('adminUpdateAppointment', d),
   reschedule: (d: { appointmentId: string; date: string; startTime: string; override?: boolean }) => rpc<{ appointment: Appointment }>('adminReschedule', d),
   availability: () => rpc<{ rules: WeeklyRule[]; exceptions: DateException[] }>('adminGetAvailability'),
@@ -81,5 +82,6 @@ export const adminApi = {
   settings: () => rpc<{ settings: ClinicSettings }>('adminGetSettings'),
   saveSettings: (settings: Partial<ClinicSettings>) => rpc<{ settings: ClinicSettings }>('adminSaveSettings', { settings }),
   notificationsStatus: () => rpc<NotificationsStatus>('adminNotificationsStatus'),
+  patients: () => rpc<{ patients: Patient[]; withoutDni: number }>('adminListPatients'),
   slotsFor: (serviceId: string, date: string, excludeId?: string) => rpc<Slot[]>('adminGetSlots', { serviceId, date, excludeId }),
 };

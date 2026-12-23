@@ -15,7 +15,7 @@ export default function AdminLogin() {
   });
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-12">
-      <p className="font-display text-xl font-semibold text-petrol">Turnos Menéndez</p>
+      <p className="font-display text-xl font-semibold text-petrol">Turnos Menendez</p>
       <div className="mt-6 rounded-card border border-line/70 bg-surface p-6 shadow-paper sm:p-8">
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sage-deep">Panel</p>
       <h1 className="mt-1 text-4xl text-petrol-dark">Ingreso</h1>

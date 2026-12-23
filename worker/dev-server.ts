@@ -41,15 +41,42 @@ async function buildEnv(): Promise<Env> {
   sim.enableDefaultHours();
   const cfg = sim.call('getPublicConfig') as any;
   const svc = cfg.services[0].serviceId as string, cov = cfg.coverages[0].coverageId as string;
-  const people = [['Laura Gómez', '11 4444-1001'], ['Carlos Díaz', '11 4444-1002'], ['Marta Ríos', '11 4444-1003']];
-  let n = 0;
-  for (let d = 1; d < 14 && n < people.length; d++) {
-    const date = new Date(Date.now() + d * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
-    const slot = (sim.call('getAvailableSlots', { serviceId: svc, from: date, to: date }) as unknown as { startTime: string }[])[0];
-    if (!slot) continue;
-    const [name, phone] = people[n++] as [string, string];
-    sim.call('createAppointment', { serviceId: svc, coverageId: cov, date, startTime: slot.startTime, patientName: name, phone, idempotencyKey: randomBytes(12).toString('hex') });
-  }
+  // Datos de ejemplo con historia, para poder probar la Agenda y «Pacientes»: algunos vinieron varias veces,
+  // otros nunca, uno faltó y uno canceló. Los turnos del pasado se cargan "viajando" en el tiempo y se vuelve a la hora real.
+  const AR = 'America/Argentina/Buenos_Aires';
+  const dateOf = (offset: number) => new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', { timeZone: AR });
+  const covs = cfg.coverages as { coverageId: string }[];
+  const P = {
+    laura: { name: 'Laura Gómez', dni: '30.111.222', phone: '11 4444-1001', cov: 0 },
+    carlos: { name: 'Carlos Díaz', dni: '28333444', phone: '11 4444-1002', cov: 1 },
+    marta: { name: 'Marta Ríos', dni: '12.456.789', phone: '11 4444-1003', cov: 0 },
+    julian: { name: 'Julián Paz', dni: '40555666', phone: '11 4444-1004', cov: 1 },
+    sofia: { name: 'Sofía Luna', dni: '5.111.222', phone: '11 4444-1005', cov: 0 },
+  } as const;
+  const seed = (offset: number, who: keyof typeof P, hour: number, outcome?: 'completed' | 'no_show' | 'confirmed' | 'cancelled') => {
+    const person = P[who];
+    // Si ese día no se atiende (fin de semana, feriado), se usa el siguiente día con horarios.
+    let date = '', slot: { startTime: string } | undefined;
+    for (let k = 0; k < 5 && !slot; k++) {
+      date = dateOf(offset + k);
+      const slots = sim.call('getAvailableSlots', { serviceId: svc, from: date, to: date }) as unknown as { startTime: string }[];
+      slot = slots.find((x) => x.startTime >= `${String(hour).padStart(2, '0')}:00`) ?? slots[0];
+    }
+    if (!slot) return;
+    const r = sim.call('createAppointment', { serviceId: svc, coverageId: covs[person.cov % covs.length]?.coverageId ?? cov, date, startTime: slot.startTime, patientName: person.name, patientDni: person.dni, phone: person.phone, idempotencyKey: randomBytes(12).toString('hex') }) as any;
+    const id = r?.appointment && (sim.call('adminListAppointments', { actor: 'demo', from: date, to: date, includeArchived: true }) as any).appointments.find((a: any) => a.startTime === slot.startTime)?.appointmentId;
+    if (!id || !outcome) return;
+    const set = (status: string) => sim.call('adminUpdateAppointment', { actor: 'demo', appointmentId: id, status });
+    if (outcome === 'cancelled') { set('cancelled'); return; }
+    set('confirmed');
+    if (outcome !== 'confirmed') set(outcome);
+  };
+  sim.setNow(`${dateOf(-40)}T08:00:00-03:00`);
+  seed(-33, 'laura', 9, 'completed'); seed(-26, 'laura', 9, 'completed'); seed(-12, 'laura', 10, 'completed');
+  seed(-30, 'carlos', 11, 'completed'); seed(-24, 'marta', 9, 'completed'); seed(-9, 'marta', 12, 'no_show'); seed(-20, 'sofia', 10, 'completed');
+  sim.setNow(null);
+  seed(1, 'carlos', 9); seed(1, 'julian', 10); seed(1, 'sofia', 11, 'confirmed'); seed(2, 'laura', 9, 'confirmed');
+  seed(2, 'marta', 10, 'cancelled'); seed(3, 'julian', 9); seed(4, 'carlos', 10, 'confirmed');
   // Notificaciones ACTIVAS pero con Gmail/Calendar simulados: ningún correo sale y ningún calendario real se toca.
   // Los turnos de arriba quedan como "históricos" (sin gestionar), igual que pasaría al activar la función en producción.
   sim.enableNotifications('http://localhost:5173');

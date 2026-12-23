@@ -38,7 +38,7 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}): 
 const BIZ_STATUS: Record<string, number> = {
   slot_unavailable: 409, invalid_transition: 409, too_many_bookings: 429, not_found: 404,
   service_not_found: 404, coverage_not_found: 404, busy: 503, too_late: 409, not_cancellable: 409, cancellation_disabled: 409,
-  not_confirmable: 409,
+  not_confirmable: 409, invalid_dni: 400,
 };
 
 type Upstream = { ok: true; data: any } | { ok: false; res: Response };
@@ -109,6 +109,8 @@ const bookingSchema = z.object({
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   patientName: z.string().trim().min(3).max(100),
   phone: z.string().trim().min(6).max(30),
+  // DNI: se acepta como lo escribe la gente («12.345.678»); Apps Script lo normaliza y valida (7–8 cifras).
+  patientDni: z.string().trim().min(7).max(12).regex(/^[\d.\s]+$/),
   email: z.string().trim().max(120).optional().or(z.literal('')),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9-]{16,80}$/),
   website: z.string().max(200).optional(), // honeypot: las personas no lo ven ni lo completan
@@ -120,7 +122,7 @@ const tokenSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).stri
 const ADMIN_ACTIONS = new Set([
   'adminDashboard', 'adminListAppointments', 'adminCreateAppointment', 'adminUpdateAppointment', 'adminReschedule',
   'adminGetAvailability', 'adminSaveAvailability', 'adminSaveException', 'adminDeleteException',
-  'adminGetSlots', 'adminGetCatalog', 'adminSaveService', 'adminSaveCoverage', 'adminGetSettings', 'adminSaveSettings', 'adminListAudit', 'adminNotificationsStatus',
+  'adminGetSlots', 'adminGetCatalog', 'adminSaveService', 'adminSaveCoverage', 'adminGetSettings', 'adminSaveSettings', 'adminListAudit', 'adminNotificationsStatus', 'adminListPatients',
 ]);
 
 /* ───────────── Sesión ───────────── */

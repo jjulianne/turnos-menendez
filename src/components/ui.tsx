@@ -7,7 +7,7 @@ export function PublicShell({ children, wide }: { children: ReactNode; wide?: bo
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-surface focus:p-3">Ir al contenido</a>
       <header>
         <div className={`mx-auto flex items-center justify-between px-6 py-5 ${wide ? 'max-w-6xl' : 'max-w-2xl'}`}>
-          <Link to="/" className="font-display text-xl font-semibold text-petrol">Turnos Menéndez</Link>
+          <Link to="/" className="font-display text-xl font-semibold text-petrol">Turnos Menendez</Link>
         </div>
       </header>
       <main id="contenido" className={`mx-auto px-6 pb-16 pt-2 sm:px-10 ${wide ? 'max-w-6xl' : 'max-w-2xl'}`}>{children}</main>

@@ -58,3 +58,21 @@ export const formatShortDate = (iso: string): string => {
 };
 
 export const WEEKDAY_NAMES = DAYS;
+
+/** Lunes de la semana de `iso` (la semana argentina empieza en lunes). */
+export const mondayOf = (iso: string): string => addDaysISO(iso, -((weekdayOf(iso) + 6) % 7));
+
+/** "mié 23/12" → "23" y "miércoles" por separado, para encabezados de columna. */
+export const dayNumber = (iso: string): number => parts(iso)[2];
+
+/** Cuánto hace que ocurrió algo (por ejemplo, que se pidió el turno): "hoy", "ayer", "hace 7 días", "hace 3 semanas"… */
+export const agoLabel = (isoTimestamp: string, today = todayAR()): string => {
+  const created = new Date(isoTimestamp);
+  if (Number.isNaN(created.getTime())) return '';
+  const d = Math.round((Date.UTC(...parts(today).map((n, i) => (i === 1 ? n - 1 : n)) as [number, number, number]) - Date.UTC(...parts(created.toLocaleDateString('en-CA', { timeZone: TZ })).map((n, i) => (i === 1 ? n - 1 : n)) as [number, number, number])) / 86400000);
+  if (d <= 0) return 'hoy';
+  if (d === 1) return 'ayer';
+  if (d < 14) return `hace ${d} días`;
+  if (d < 60) return `hace ${Math.floor(d / 7)} semanas`;
+  return `hace ${Math.floor(d / 30)} meses`;
+};

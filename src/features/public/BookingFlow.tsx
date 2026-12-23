@@ -12,12 +12,13 @@ import Calendar from '@/components/Calendar';
 import Printer, { type ReceiptLine, type ReceiptStatus } from '@/components/Printer';
 import { TicketDock, TicketSheet } from '@/components/TicketDock';
 import { DUR, EASE, stepVariants } from '@/lib/motion';
+import { formatDni, isValidDni } from '@/lib/dni';
 import { ErrorNote, Field, PublicShell, inputCls } from '@/components/ui';
 
 type StepId = 'service' | 'coverage' | 'slot' | 'data' | 'summary';
 const LABEL: Record<StepId, string> = { service: 'Prestación', coverage: 'Cobertura', slot: 'Fecha y hora', data: 'Tus datos', summary: 'Resumen' };
 
-interface Form { patientName: string; phone: string; email: string; website: string }
+interface Form { patientName: string; patientDni: string; phone: string; email: string; website: string }
 
 export default function BookingFlow() {
   const cfg = useQuery({ queryKey: ['public-config'], queryFn: publicApi.getConfig });
@@ -47,7 +48,7 @@ function Flow({ config }: { config: PublicConfig }) {
   const [service, setService] = useState<Service | undefined>(services.length === 1 ? services[0] : undefined);
   const [coverage, setCoverage] = useState<Coverage>();
   const [slot, setSlot] = useState<Slot>();
-  const [form, setForm] = useState<Form>({ patientName: '', phone: '', email: '', website: '' });
+  const [form, setForm] = useState<Form>({ patientName: '', patientDni: '', phone: '', email: '', website: '' });
   const [dataPrinted, setDataPrinted] = useState(false);
   const [result, setResult] = useState<BookingResult>();
   const [emitted, setEmitted] = useState('');
@@ -61,7 +62,7 @@ function Flow({ config }: { config: PublicConfig }) {
   const book = useMutation({
     mutationFn: () => publicApi.book({
       serviceId: service!.serviceId, coverageId: coverage!.coverageId, date: slot!.date, startTime: slot!.startTime,
-      patientName: form.patientName, phone: form.phone, ...(form.email ? { email: form.email } : {}), website: form.website,
+      patientName: form.patientName, patientDni: form.patientDni, phone: form.phone, ...(form.email ? { email: form.email } : {}), website: form.website,
       idempotencyKey: idempotencyKey.current,
     }),
     onSuccess: (r) => { setEmitted(emittedNow()); setResult(r); setExpanded(false); window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); },
@@ -78,12 +79,13 @@ function Flow({ config }: { config: PublicConfig }) {
     if (slot) { l.push({ id: 'date', label: 'Fecha', value: formatLongDate(slot.date), short: formatShortDate(slot.date) }); l.push({ id: 'time', label: 'Horario', value: `${slot.startTime} h` }); }
     if (dataPrinted || result) {
       l.push({ id: 'name', label: 'Paciente', value: form.patientName.trim() });
+      l.push({ id: 'dni', label: 'DNI', value: formatDni(form.patientDni) });
       l.push({ id: 'phone', label: 'Teléfono', value: form.phone.trim() });
       if (form.email.trim()) l.push({ id: 'mail', label: 'Correo', value: form.email.trim() });
     }
     if ((step === 'summary' && dataPrinted) || result) l.push({ id: 'addr', label: 'Lugar', value: settings.address });
     return l;
-  }, [service, coverage, slot, dataPrinted, result, form.patientName, form.phone, form.email, step, settings.address]);
+  }, [service, coverage, slot, dataPrinted, result, form.patientName, form.patientDni, form.phone, form.email, step, settings.address]);
 
   const status = useMemo<ReceiptStatus | undefined>(() => {
     if (result) {
@@ -102,7 +104,7 @@ function Flow({ config }: { config: PublicConfig }) {
   const back = () => go(Math.max(idx - 1, 0));
   const canContinue = (step === 'service' && !!service) || (step === 'coverage' && !!coverage) || (step === 'slot' && !!slot);
 
-  const printerProps = { title: 'Turnos Menéndez', professional: settings.professionalName, lines, status, stage: (result ? 'done' : 'printing') as 'done' | 'printing', emitted };
+  const printerProps = { title: 'Turnos Menendez', professional: settings.professionalName, lines, status, stage: (result ? 'done' : 'printing') as 'done' | 'printing', emitted };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
@@ -228,6 +230,7 @@ function DataForm({ form, setForm, collectEmail, onSubmit, onBack }: { form: For
   const [touched, setTouched] = useState(false);
   const errors = {
     patientName: form.patientName.trim().length < 3 ? 'Ingresá nombre y apellido.' : '',
+    patientDni: !isValidDni(form.patientDni) ? 'Ingresá tu DNI: 7 u 8 números.' : '',
     phone: !/^[+0-9()\-\s]{6,30}$/.test(form.phone.trim()) || form.phone.replace(/\D/g, '').length < 6 ? 'Ingresá un teléfono válido, solo números.' : '',
     email: form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim()) ? 'El correo no parece válido.' : '',
   };
@@ -238,6 +241,9 @@ function DataForm({ form, setForm, collectEmail, onSubmit, onBack }: { form: For
     <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); setTouched(true); if (!invalid) onSubmit(); }}>
       <Field label="Nombre y apellido" htmlFor="name" error={err('patientName')}>
         <input id="name" className={inputCls} autoComplete="name" value={form.patientName} onChange={set('patientName')} maxLength={100} aria-invalid={!!err('patientName')} aria-describedby={err('patientName') ? 'name-err' : undefined} />
+      </Field>
+      <Field label="DNI" htmlFor="dni" hint="La licenciada lo usa como referencia de tu edad. No lo compartimos." error={err('patientDni')}>
+        <input id="dni" className={inputCls} inputMode="numeric" autoComplete="off" placeholder="Ej.: 30.111.222" value={form.patientDni} onChange={(e) => setForm({ ...form, patientDni: formatDni(e.target.value) })} maxLength={10} aria-invalid={!!err('patientDni')} aria-describedby={err('patientDni') ? 'dni-err' : 'dni-hint'} />
       </Field>
       <Field label="Teléfono" htmlFor="phone" hint="Lo usamos solo para confirmar tu turno." error={err('phone')}>
         <input id="phone" className={inputCls} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} maxLength={30} aria-invalid={!!err('phone')} aria-describedby={err('phone') ? 'phone-err' : 'phone-hint'} />
@@ -252,7 +258,7 @@ function DataForm({ form, setForm, collectEmail, onSubmit, onBack }: { form: For
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', height: 0, overflow: 'hidden' }}>
         <label>No completar este campo<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
       </div>
-      <p className="text-base text-muted">No pedimos DNI ni datos clínicos.</p>
+      <p className="text-base text-muted">Solo pedimos los datos necesarios para el turno: no pedimos datos clínicos.</p>
       <div className="flex flex-wrap gap-3">
         <button className="btn-quiet" type="button" onClick={onBack}>Volver</button>
         <button className="btn-primary" type="submit">Continuar</button>
